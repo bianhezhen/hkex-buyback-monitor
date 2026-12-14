@@ -67,10 +67,10 @@
     switch ((curr || "").toUpperCase()) {
       case "HKD": return "港元";
       case "RMB":
-      case "CNY": return "元人民幣";
+      case "CNY": return "元人民币";
       case "USD": return "美元";
-      case "GBP": return "英鎊";
-      case "EUR": return "歐元";
+      case "GBP": return "英镑";
+      case "EUR": return "欧元";
       default: return curr || "";
     }
   }
@@ -88,16 +88,17 @@
 
   function formatCompactMoney(amount, curr) {
     if (amount == null || Number.isNaN(amount)) return "—";
-    const unit = unitLabel(curr);
-    if (amount >= 1e8) return `${(amount / 1e8).toFixed(2)} 億${unit}`;
-    if (amount >= 1e4) return `${(amount / 1e4).toFixed(1)} 萬${unit}`;
+    // Summary headings and stock cards already identify RMB amounts.
+    const unit = curr === "RMB" || curr === "CNY" ? "元" : unitLabel(curr);
+    if (amount >= 1e8) return `${(amount / 1e8).toFixed(2)} 亿${unit}`;
+    if (amount >= 1e4) return `${(amount / 1e4).toFixed(1)} 万${unit}`;
     return `${Math.round(amount).toLocaleString("en-US")} ${unit}`;
   }
 
   function formatMktCapYi(yi, curr = "HKD") {
     if (yi == null || !Number.isFinite(yi) || yi <= 0) return "—";
-    const unit = (curr || "HKD").toUpperCase() === "CNY" ? "億人民幣" : "億港元";
-    if (yi >= 10000) return `${(yi / 10000).toFixed(2)} 萬${unit}`;
+    const unit = (curr || "HKD").toUpperCase() === "CNY" ? "亿人民币" : "亿港元";
+    if (yi >= 10000) return `${(yi / 10000).toFixed(2)} 万${unit}`;
     if (yi >= 100) return `${yi.toFixed(1)} ${unit}`;
     return `${yi.toFixed(2)} ${unit}`;
   }
@@ -133,6 +134,26 @@
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
+  }
+
+  // Both the API and archived reports use Traditional Chinese. Keep the mapping
+  // local for offline use and leave unfamiliar characters in stock names intact.
+  const simplifiedChars = new Map(`
+    並并 亞亚 來来 倉仓 倫伦 偉伟 傑杰 傳传 價价 億亿 優优 儲储 內内 凱凯 創创 劑剂 勁劲 動动
+    務务 勝胜 匯汇 協协 噹当 國国 園园 團团 報报 場场 壽寿 娛娱 學学 實实 寧宁 寶宝 導导 師师
+    幣币 幫帮 廠厂 廣广 復复 徵征 恆恒 愛爱 據据 數数 時时 晉晋 東东 業业 極极 榮荣 樂乐 機机
+    檸柠 歐欧 殼壳 氣气 滬沪 潤润 潯浔 澤泽 澱淀 濟济 濱滨 灣湾 為为 無无 煉炼 燈灯 營营 爾尔
+    瑋玮 瑪玛 環环 產产 療疗 發发 碼码 礦矿 禮礼 稱称 築筑 籌筹 粵粤 紡纺 絡络 綜综 綠绿 網网
+    線线 總总 織织 羅罗 義义 聖圣 聯联 聲声 脈脉 興兴 華华 萊莱 萬万 葯药 藍蓝 藥药 術术 衛卫
+    製制 見见 視视 訊讯 設设 註注 誠诚 諾诺 證证 豐丰 貓猫 貝贝 財财 貨货 費费 資资 賣卖 購购
+    賽赛 贊赞 贛赣 車车 軒轩 軟软 較较 載载 輸输 農农 連连 進进 運运 達达 遞递 遠远 郵邮 鄉乡
+    醫医 鉑铂 鉬钼 銀银 銅铜 銳锐 銷销 鋁铝 鋒锋 鋰锂 鋼钢 錦锦 鎊镑 鐵铁 鑽钻 長长 門门 開开
+    閱阅 陽阳 際际 險险 雙双 雲云 電电 靈灵 韋韦 頂顶 順顺 頓顿 領领 風风 飲饮 馬马 駕驾 騰腾
+    體体 鴻鸿 鴿鸽 鷹鹰 麗丽 麵面 黃黄 點点 龍龙
+  `.trim().split(/\s+/).map((pair) => [...pair]));
+
+  function toSimplified(text) {
+    return String(text ?? "").replace(/[\u3400-\u9fff]/g, (ch) => simplifiedChars.get(ch) ?? ch);
   }
 
   function toHkd(amount, curr) {
@@ -176,7 +197,7 @@
 
     if (!silent) {
       els.liveDot.className = "live-dot warn";
-      els.liveStatusText.textContent = `正在更新 ${codes.length} 隻股份即時股價與市值…`;
+      els.liveStatusText.textContent = `正在更新 ${codes.length} 只股票的实时股价与市值…`;
     }
 
     const chunkSize = 40;
@@ -227,7 +248,7 @@
       }
 
       if (updatedCount > 0) {
-        const nowHkt = new Intl.DateTimeFormat("zh-HK", {
+        const nowHkt = new Intl.DateTimeFormat("zh-Hans", {
           timeZone: "Asia/Hong_Kong",
           hour: "2-digit",
           minute: "2-digit",
@@ -236,16 +257,16 @@
         }).format(new Date());
         state.quoteUpdatedAt = nowHkt;
         els.liveDot.className = "live-dot ok";
-        els.liveStatusText.textContent = `即時股價・市值已更新（${updatedCount}/${codes.length} 隻 · ${nowHkt} HKT）`;
+        els.liveStatusText.textContent = `实时股价与市值已更新（${updatedCount}/${codes.length} 只 · ${nowHkt} HKT）`;
         renderSummary();
         renderList();
       } else {
         els.liveDot.className = "live-dot warn";
-        els.liveStatusText.textContent = "即時報價暫時未能連線，請稍後重試";
+        els.liveStatusText.textContent = "暂时无法获取实时报价，请稍后重试";
       }
     } catch (_) {
       els.liveDot.className = "live-dot warn";
-      els.liveStatusText.textContent = "即時報價連線逾時，保留現有數據";
+      els.liveStatusText.textContent = "实时报价请求超时，保留现有数据";
     }
   }
 
@@ -262,20 +283,20 @@
   function renderSummary() {
     const r = state.report;
     if (!r) return;
-    els.dateMeta.innerHTML = `登載日 <strong>${r.publish_date}</strong> · 目標交易日 <strong>${r.target_trading_date}</strong>`;
+    els.dateMeta.innerHTML = `登载日 <strong>${r.publish_date}</strong> · 目标交易日 <strong>${r.target_trading_date}</strong>`;
     els.customDate.value = r.publish_date;
 
     const hkd = r.currency_totals?.HKD;
-    els.hkdCount.textContent = hkd ? `${hkd.count} 筆` : "0 筆";
+    els.hkdCount.textContent = hkd ? `${hkd.count} 笔` : "0 笔";
     els.hkdTotal.textContent = hkd ? formatCompactMoney(hkd.total_amount, "HKD") : "0 港元";
     els.hkdShares.textContent = hkd ? `${formatInt(hkd.total_shares)} 股` : "0 股";
 
     const rmb = r.currency_totals?.RMB;
-    els.rmbCount.textContent = rmb ? `${rmb.count} 筆` : "0 筆";
-    els.rmbTotal.textContent = rmb ? formatCompactMoney(rmb.total_amount, "RMB") : "0 元人民幣";
+    els.rmbCount.textContent = rmb ? `${rmb.count} 笔` : "0 笔";
+    els.rmbTotal.textContent = rmb ? formatCompactMoney(rmb.total_amount, "RMB") : "0 元";
     els.rmbShares.textContent = rmb ? `${formatInt(rmb.total_shares)} 股` : "0 股";
 
-    els.targetDateBadge.textContent = `${r.target_count} 筆`;
+    els.targetDateBadge.textContent = `${r.target_count} 笔`;
 
     // Sum unique companies' live market cap in HKD Yi
     const seen = new Set();
@@ -293,8 +314,8 @@
         }
       }
     }
-    els.liveMcapSum.textContent = mcapCount > 0 ? formatMktCapYi(totalMcapHkdYi, "HKD") : `${r.target_unique_codes} 隻股份`;
-    els.uniqueCodes.textContent = `唯一股號 ${r.target_unique_codes} 隻 · 已取市值 ${mcapCount} 隻`;
+    els.liveMcapSum.textContent = mcapCount > 0 ? formatMktCapYi(totalMcapHkdYi, "HKD") : `${r.target_unique_codes} 只股票`;
+    els.uniqueCodes.textContent = `已获取市值 ${mcapCount}/${r.target_unique_codes} 只`;
 
     const hasWarn =
       r.qa.missing_zh_names > 0 ||
@@ -305,16 +326,16 @@
     els.qaDot.className = `qa-dot ${hasWarn ? "warn" : "ok"}`;
     els.qaStatus.textContent =
       r.qa.vwap_exception_count > 0
-        ? `QA 例外 ${r.qa.vwap_exception_count} 筆`
-        : "全部核對通過";
-    els.lateCount.textContent = `補報 ${r.late_count} 筆 · 點按查看詳情`;
+        ? `QA 例外 ${r.qa.vwap_exception_count} 笔`
+        : "全部核对通过";
+    els.lateCount.textContent = `补报 ${r.late_count} 笔 · 点击查看详情`;
 
     const currencies = Object.keys(r.currency_totals || {});
     const extra = currencies.filter((c) => c !== "HKD" && c !== "RMB");
     const chipDefs = [
       { key: "ALL", label: "全部" },
       { key: "HKD", label: "HKD 港元" },
-      { key: "RMB", label: "RMB 人民幣" },
+      { key: "RMB", label: "RMB 人民币" },
       ...extra.map((c) => ({ key: c, label: `${c} ${unitLabel(c)}` })),
     ];
     if (!chipDefs.some((x) => x.key === state.currency)) state.currency = "ALL";
@@ -334,14 +355,14 @@
       list = list.filter((r) => r.currency === state.currency);
     }
 
-    const q = state.query.trim().toLowerCase();
+    const q = toSimplified(state.query.trim()).toLowerCase();
     if (q) {
       const stripped = q.replace(/^0+/, "");
       list = list.filter(
         (r) =>
           r.code.includes(q) ||
           (stripped && r.code.replace(/^0+/, "").includes(stripped)) ||
-          r.name_zh.toLowerCase().includes(q) ||
+          r.displayName.toLowerCase().includes(q) ||
           r.company_en.toLowerCase().includes(q)
       );
     }
@@ -383,10 +404,10 @@
 
   function renderList() {
     const rows = getFilteredSortedRecords();
-    els.resultCount.textContent = `${rows.length} 筆`;
+    els.resultCount.textContent = `${rows.length} 笔`;
 
     if (!rows.length) {
-      els.listContainer.innerHTML = `<div class="status-box">找不到符合條件的回購紀錄。</div>`;
+      els.listContainer.innerHTML = `<div class="status-box">未找到符合条件的回购记录。</div>`;
       return;
     }
 
@@ -399,15 +420,15 @@
             : `${formatPrice(r.low_price)} – ${formatPrice(r.high_price)}`;
         const disposeText =
           r.for_cancellation > 0 && r.for_treasury > 0
-            ? "註銷+庫存"
+            ? "注销+库存"
             : r.for_cancellation > 0
-            ? "擬註銷"
+            ? "拟注销"
             : r.for_treasury > 0
-            ? "庫存股"
+            ? "库存股"
             : "未列明";
 
         const q = state.quotes[r.code];
-        let livePriceHtml = `<span class="chg-flat">載入中…</span>`;
+        let livePriceHtml = `<span class="chg-flat">加载中…</span>`;
         let liveMcapHtml = `<span class="chg-flat">—</span>`;
         let liveRatioHtml = `<span class="chg-flat">—</span>`;
 
@@ -431,7 +452,7 @@
               <div class="stock-id">
                 <div class="stock-name-line">
                   <span class="stock-code tabular">${escapeHtml(r.code)}</span>
-                  <span class="stock-name">${escapeHtml(r.name_zh)}</span>
+                  <span class="stock-name">${escapeHtml(r.displayName)}</span>
                 </div>
                 <div class="stock-sub">
                   <span class="tag-pill ${currClass}">${escapeHtml(r.currency)}</span>
@@ -441,34 +462,34 @@
               </div>
               <div class="stock-right">
                 <div class="stock-amount tabular">${formatCompactMoney(r.aggregate_price, r.currency)}</div>
-                <div class="stock-pct tabular">累計 ${formatPct(r.cumulative_pct)}</div>
+                <div class="stock-pct tabular">累计 ${formatPct(r.cumulative_pct)}</div>
               </div>
             </div>
             <div class="live-row">
               <div class="metric-item">
-                <span class="metric-k">即時股價</span>
+                <span class="metric-k">实时股价</span>
                 <span class="metric-v tabular">${livePriceHtml}</span>
               </div>
               <div class="metric-item">
-                <span class="metric-k">即時總市值</span>
+                <span class="metric-k">实时总市值</span>
                 <span class="metric-v tabular">${liveMcapHtml}</span>
               </div>
               <div class="metric-item">
-                <span class="metric-k">當日回購佔市值</span>
+                <span class="metric-k">当日回购占市值</span>
                 <span class="metric-v tabular">${liveRatioHtml}</span>
               </div>
             </div>
             <div class="stock-metrics">
               <div class="metric-item">
-                <span class="metric-k">回購股數</span>
+                <span class="metric-k">回购股数</span>
                 <span class="metric-v tabular">${formatInt(r.shares)} 股</span>
               </div>
               <div class="metric-item">
-                <span class="metric-k">回購價格區間</span>
+                <span class="metric-k">回购价格区间</span>
                 <span class="metric-v tabular">${priceRange}</span>
               </div>
               <div class="metric-item">
-                <span class="metric-k">原幣總代價</span>
+                <span class="metric-k">回购总额（原币）</span>
                 <span class="metric-v tabular">${formatInt(r.aggregate_price)}</span>
               </div>
             </div>
@@ -489,48 +510,48 @@
     const unit = unitLabel(rec.currency);
     const q = state.quotes[rec.code];
     const ratio = getBuybackToMcapRatio(rec);
-    els.detailTitle.textContent = `${rec.code} ${rec.name_zh}`;
+    els.detailTitle.textContent = `${rec.code} ${rec.displayName}`;
 
     const livePairs = q
       ? [
-          ["即時股價", `${currSymbol(q.quoteCurrency)}${formatPrice(q.price)} (${q.changePct >= 0 ? "+" : ""}${q.changePct.toFixed(2)}%)`],
-          ["即時總市值", formatMktCapYi(q.totalMktCapYi, q.quoteCurrency)],
+          ["实时股价", `${currSymbol(q.quoteCurrency)}${formatPrice(q.price)} (${q.changePct >= 0 ? "+" : ""}${q.changePct.toFixed(2)}%)`],
+          ["实时总市值", formatMktCapYi(q.totalMktCapYi, q.quoteCurrency)],
           [
             "港股流通市值",
             q.hkMktCapYi != null ? formatMktCapYi(q.hkMktCapYi, q.quoteCurrency) : "—",
           ],
           [
-            "當日回購佔即時總市值",
+            "当日回购占实时总市值",
             ratio != null ? `${(ratio * 10000).toFixed(2)} bps（${(ratio * 100).toFixed(4)}%）` : "—",
           ],
           [
-            "回購均價 vs 即時現價",
+            "回购均价与现价之差",
             rec.vwap != null && q.price > 0 && (rec.currency === q.quoteCurrency || (rec.currency === "RMB" && q.quoteCurrency === "CNY"))
               ? `${(((rec.vwap - q.price) / q.price) * 100).toFixed(2)}%`
-              : "跨幣種（見匯率折算）",
+              : "跨币种（见汇率折算）",
           ],
-          ["報價時間", q.quoteTime || "即時"],
+          ["报价时间", q.quoteTime || "实时"],
         ]
-      : [["即時股價／市值", "連線讀取中…"]];
+      : [["实时股价／市值", "加载中…"]];
 
     const pairs = [
       ...livePairs,
-      ["五位文字股號", rec.code],
-      ["官方核實繁體中文名稱", rec.name_zh],
-      ["官方英文名稱", rec.company_en],
+      ["股票代码", rec.code],
+      ["证券简称", rec.displayName],
+      ["官方英文名称", rec.company_en],
       ["交易日期", rec.trading_date],
-      ["證券類別", rec.sec_type],
-      ["累計回購佔授權決議日股本比例", formatPct(rec.cumulative_pct)],
-      ["回購總代價原幣（畫面整數）", `${formatInt(rec.aggregate_price)} ${unit}`],
-      ["回購股數", `${formatInt(rec.shares)} 股`],
-      ["最高價", `${formatPrice(rec.high_price)} ${unit}`],
-      ["最低價", `${formatPrice(rec.low_price)} ${unit}`],
-      ["推算均價 (VWAP)", rec.vwap != null ? `${rec.vwap.toFixed(4)} ${unit}` : "—"],
-      ["幣種", rec.currency],
-      ["回購方式", rec.method],
-      ["擬註銷股數", formatInt(rec.for_cancellation)],
-      ["庫存股數", formatInt(rec.for_treasury)],
-      ["授權下累計回購股數", formatInt(rec.cumulative_shares)],
+      ["证券类别", rec.sec_type],
+      ["累计回购占授权决议日股本比例", formatPct(rec.cumulative_pct)],
+      ["回购总额（原币，取整显示）", `${formatInt(rec.aggregate_price)} ${unit}`],
+      ["回购股数", `${formatInt(rec.shares)} 股`],
+      ["最高价", `${formatPrice(rec.high_price)} ${unit}`],
+      ["最低价", `${formatPrice(rec.low_price)} ${unit}`],
+      ["推算均价 (VWAP)", rec.vwap != null ? `${rec.vwap.toFixed(4)} ${unit}` : "—"],
+      ["币种", rec.currency],
+      ["回购方式", rec.method],
+      ["拟注销股数", formatInt(rec.for_cancellation)],
+      ["库存股数", formatInt(rec.for_treasury)],
+      ["授权下累计回购股数", formatInt(rec.cumulative_shares)],
     ];
     els.detailTable.innerHTML = pairs
       .map(([k, v]) => `<tr><td>${escapeHtml(k)}</td><td class="tabular">${escapeHtml(v)}</td></tr>`)
@@ -543,27 +564,27 @@
     const r = state.report;
     if (!r) return;
     const rows = [
-      ["官方來源", `<a href="${escapeHtml(r.source_url)}" target="_blank" rel="noopener" style="color:var(--navy)">開啟 HKEX 原始連結</a>`],
-      ["即時報價來源", "騰訊財經港股即時行情接口（qt.gtimg.cn）＋ 實時匯率接口"],
-      ["登載日", r.publish_date],
-      ["目標交易日", r.target_trading_date],
-      ["匯出中文檔名", r.xlsx_filename],
-      ["官方原始檔大小", `${formatInt(r.file_size_bytes)} bytes`],
+      ["官方来源", `<a href="${escapeHtml(r.source_url)}" target="_blank" rel="noopener" style="color:var(--navy)">打开港交所原始链接</a>`],
+      ["实时报价来源", "腾讯财经港股实时行情（qt.gtimg.cn）及实时汇率接口"],
+      ["登载日", r.publish_date],
+      ["目标交易日", r.target_trading_date],
+      ["导出文件名", toSimplified(r.xlsx_filename)],
+      ["官方原文件大小", `${formatInt(r.file_size_bytes)} bytes`],
       ["SHA256", r.sha256.slice(0, 20) + "…"],
-      ["官方全部資料列", `${r.total_official_rows} 筆`],
-      ["目標交易日紀錄", `${r.target_count} 筆（唯一股號 ${r.target_unique_codes} 隻）`],
-      ["補報紀錄", `${r.late_count} 筆（完整保留於「官方原始欄位」）`],
+      ["官方记录总数", `${r.total_official_rows} 笔`],
+      ["目标交易日记录", `${r.target_count} 笔（共 ${r.target_unique_codes} 只股票）`],
+      ["补报记录", `${r.late_count} 笔（详见 Excel 第 4 个工作表）`],
       ["日期分布", JSON.stringify(r.date_distribution)],
-      ["繁中名稱缺口", `${r.qa.missing_zh_names} 筆`],
-      ["最高價 ≥ 最低價異常", `${r.qa.high_lt_low_errors} 筆`],
-      ["VWAP 範圍例外", `${r.qa.vwap_exception_count} 筆`],
-      ["VWAP 例外說明", r.qa.vwap_exception_notes],
-      ["註銷＋庫存核對失敗", `${r.qa.cancel_treasury_failed} 筆（可核對 ${r.qa.cancel_treasury_checkable} / 空白 ${r.qa.cancel_treasury_blank}）`],
-      ["百分比格式異常", `${r.qa.pct_format_anomaly} 筆`],
-      ["Excel 結構", "6 分頁 · A:M 共 13 欄 · 原幣 #,##0 · 股價 #,##0.00"],
+      ["未匹配到中文名称", `${r.qa.missing_zh_names} 笔`],
+      ["最高价低于最低价", `${r.qa.high_lt_low_errors} 笔`],
+      ["VWAP 范围例外", `${r.qa.vwap_exception_count} 笔`],
+      ["VWAP 例外说明", toSimplified(r.qa.vwap_exception_notes)],
+      ["注销＋库存核对失败", `${r.qa.cancel_treasury_failed} 笔（可核对 ${r.qa.cancel_treasury_checkable} / 空白 ${r.qa.cancel_treasury_blank}）`],
+      ["百分比格式异常", `${r.qa.pct_format_anomaly} 笔`],
+      ["Excel 结构", "6 个工作表 · A:M 共 13 列 · 原币 #,##0 · 股价 #,##0.00"],
     ];
     els.qaTable.innerHTML = rows
-      .map(([k, v]) => `<tr><td>${escapeHtml(k)}</td><td class="tabular">${k === "官方來源" ? v : escapeHtml(v)}</td></tr>`)
+      .map(([k, v]) => `<tr><td>${escapeHtml(k)}</td><td class="tabular">${k === "官方来源" ? v : escapeHtml(v)}</td></tr>`)
       .join("");
     els.qaSheet.classList.add("open");
     els.qaSheet.setAttribute("aria-hidden", "false");
@@ -585,7 +606,7 @@
 
   async function loadReport(publishDate = null) {
     state.loading = true;
-    els.listContainer.innerHTML = `<div class="status-box">正在讀取港交所官方主板回購報告…</div>`;
+    els.listContainer.innerHTML = `<div class="status-box">正在读取港交所官方主板回购报告…</div>`;
     try {
       let data = null;
       if (!state.staticMode) {
@@ -608,11 +629,14 @@
           }
         }
         data = await tryFetchJson(`./data/reports/${encodeURIComponent(targetDate)}.json`).catch(() => {
-          throw new Error(`靜態庫暫無 ${targetDate} 的報告，請由上方快速日期標籤選取已同步登載日。`);
+          throw new Error(`暂无 ${targetDate} 的报告，请从上方选择已同步的登载日。`);
         });
       }
 
-      state.report = data;
+      state.report = {
+        ...data,
+        records: data.records.map((r) => ({ ...r, displayName: toSimplified(r.name_zh) })),
+      };
       state.selectedDate = data.publish_date;
       if (!state.dates.includes(data.publish_date)) {
         state.dates = [data.publish_date, ...state.dates].sort().reverse();
@@ -635,7 +659,7 @@
     const btn = isXlsx ? els.btnExportXlsx : els.btnExportXls;
     const origText = btn.textContent;
     btn.disabled = true;
-    btn.textContent = isXlsx ? "正在準備中文 Excel…" : "下載中…";
+    btn.textContent = isXlsx ? "正在准备中文 Excel…" : "下载中…";
 
     try {
       const pubDate = state.report.publish_date;
@@ -649,14 +673,14 @@
       if (!res.ok) {
         if (!isXlsx && state.report.source_url) {
           window.open(state.report.source_url, "_blank", "noopener");
-          showToast("已開啟港交所官方原檔連結");
+          showToast("已打开港交所官方原文件链接");
           return;
         }
-        throw new Error("匯出失敗，請重試");
+        throw new Error("导出失败，请重试");
       }
 
       const blob = await res.blob();
-      const filename = isXlsx ? state.report.xlsx_filename : state.report.xls_filename;
+      const filename = toSimplified(isXlsx ? state.report.xlsx_filename : state.report.xls_filename);
       const mime = isXlsx
         ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         : "application/vnd.ms-excel";
@@ -665,7 +689,7 @@
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         try {
           await navigator.share({ files: [file], title: filename });
-          showToast("已開啟 iOS 分享選單");
+          showToast("已打开 iOS 分享菜单");
           return;
         } catch (shareErr) {
           if (shareErr && shareErr.name === "AbortError") return;
@@ -680,9 +704,9 @@
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(dlUrl), 3000);
-      showToast(`已下載：${filename}`);
+      showToast(`已下载：${filename}`);
     } catch (err) {
-      showToast(err.message || "匯出失敗");
+      showToast(err.message || "导出失败");
     } finally {
       btn.disabled = false;
       btn.textContent = origText;
@@ -740,16 +764,16 @@
   els.btnExportXlsx.addEventListener("click", () => exportFile("xlsx"));
   els.btnExportXls.addEventListener("click", () => exportFile("xls"));
   els.btnRefresh.addEventListener("click", () => {
-    showToast("正在重新讀取回購資料與即時股價…");
+    showToast("正在重新读取回购数据与实时股价…");
     loadReport(state.selectedDate);
   });
   els.btnQuoteRefresh.addEventListener("click", () => {
-    showToast("正在刷新即時股價與市值…");
+    showToast("正在刷新实时股价与市值…");
     fetchLiveQuotes(false);
   });
   els.chkAutoQuote.addEventListener("change", () => {
     state.autoQuote = els.chkAutoQuote.checked;
-    showToast(state.autoQuote ? "已開啟 60 秒自動刷新股價" : "已暫停自動刷新股價");
+    showToast(state.autoQuote ? "已开启 60 秒自动刷新股价" : "已暂停自动刷新股价");
   });
 
   els.btnQa.addEventListener("click", openQaSheet);
@@ -770,7 +794,7 @@
       current === "dark" ||
       (!current && window.matchMedia("(prefers-color-scheme: dark)").matches);
     root.setAttribute("data-theme", isDark ? "light" : "dark");
-    showToast(isDark ? "已切換為淺色外觀" : "已切換為深色外觀");
+    showToast(isDark ? "已切换为浅色外观" : "已切换为深色外观");
   });
 
   if ("serviceWorker" in navigator) {

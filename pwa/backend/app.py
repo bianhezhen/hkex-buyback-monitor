@@ -18,7 +18,7 @@ from fastapi.staticfiles import StaticFiles
 
 import buyback_engine as eng
 
-app = FastAPI(title="港股回購監察 API", version="1.0.0")
+app = FastAPI(title="港股回购监察 API", version="1.0.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -61,14 +61,14 @@ def _is_https(request: Request) -> bool:
 
 def _render_shell(title: str, body: str) -> str:
     return f"""<!DOCTYPE html>
-<html lang="zh-Hant-HK">
+<html lang="zh-Hans">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>{html.escape(title)}</title>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="港股回購" />
+  <meta name="apple-mobile-web-app-title" content="港股回购" />
   <meta name="theme-color" content="#1F4E78" />
   <meta name="robots" content="noindex, nofollow" />
   <link rel="manifest" href="/manifest.json" />
@@ -86,7 +86,7 @@ def _render_shell(title: str, body: str) -> str:
       padding: max(20px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
       background: radial-gradient(circle at top, #1F4E78 0%, #0A1929 68%);
       color: #f1f5f9;
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang HK", "Noto Sans TC", sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Noto Sans SC", sans-serif;
     }}
     .card {{
       width: 100%;
@@ -167,17 +167,17 @@ def _render_login_html(next_path: str, error_msg: str = "") -> str:
     safe_next = _sanitize_next(next_path)
     err_html = f'<div class="err">{html.escape(error_msg)}</div>' if error_msg else ""
     return _render_shell(
-        "私人驗證｜港股回購監察",
+        "访问验证｜港股回购监察",
         f"""
         <span class="badge">Private Access</span>
-        <h1>港股回購監察</h1>
-        <p>此監察 App 已設為私人瀏覽。請輸入你的存取密碼以於此裝置解鎖。</p>
+        <h1>港股回购监察</h1>
+        <p>此应用仅限私人访问。请输入访问密码解锁。</p>
         {err_html}
         <form method="post" action="/__auth/login">
           <input type="hidden" name="next" value="{html.escape(safe_next, quote=True)}" />
-          <label for="access-pw">私人存取密碼</label>
-          <input id="access-pw" type="password" name="password" autocomplete="current-password" placeholder="輸入私人存取密碼" required autofocus />
-          <button type="submit">解鎖進入（記住此 iPhone 一年）</button>
+          <label for="access-pw">访问密码</label>
+          <input id="access-pw" type="password" name="password" autocomplete="current-password" placeholder="输入访问密码" required autofocus />
+          <button type="submit">解锁（记住此设备一年）</button>
         </form>
         """,
     )
@@ -185,29 +185,29 @@ def _render_login_html(next_path: str, error_msg: str = "") -> str:
 
 def _render_missing_env_html() -> str:
     return _render_shell(
-        "尚未設定存取密碼｜港股回購監察",
+        "尚未设置访问密码｜港股回购监察",
         """
-        <span class="badge">503 未完成設定</span>
-        <h1>尚未設定私人存取密碼</h1>
-        <p>為確保回購數據與即時估值不會對外公開，系統於設定密碼前已自動鎖定存取。</p>
-        <p>請於 Vercel 專案 <strong>Settings → Environment Variables</strong> 新增 <code>ACCESS_PASSWORD</code>，設定你自訂的密碼後按 <strong>Redeploy</strong> 即可啟用。</p>
+        <span class="badge">503 未完成设置</span>
+        <h1>尚未设置访问密码</h1>
+        <p>为保护回购数据和实时估值，设置密码前系统会限制访问。</p>
+        <p>请在 Vercel 项目的 <strong>Settings → Environment Variables</strong> 中添加 <code>ACCESS_PASSWORD</code>，设置密码后点击 <strong>Redeploy</strong> 即可启用。</p>
         """,
     )
 
 
 def _render_models_linker_html() -> str:
     return _render_shell(
-        "設定股票研究模型總控台連結",
+        "设置股票研究模型控制台链接",
         """
-        <span class="badge">App 互通設定</span>
-        <h1>連結私人「股票研究模型總控台」</h1>
-        <p>貼上你部署好的私人 <code>stock-research-models</code> Vercel 網址，之後點擊「模型庫 ↗」便會自動跳轉。</p>
+        <span class="badge">应用关联设置</span>
+        <h1>关联私人股票研究模型控制台</h1>
+        <p>粘贴你在 Vercel 部署的 <code>stock-research-models</code> 网址。保存后，点击“模型库 ↗”即可跳转。</p>
         <form id="linker-form">
-          <label for="models-url">股票研究模型總控台 Vercel 網址</label>
+          <label for="models-url">股票研究模型控制台 Vercel 网址</label>
           <input id="models-url" type="url" placeholder="https://your-models-app.vercel.app" required />
-          <button type="submit">儲存並開啟股票研究模型</button>
+          <button type="submit">保存并打开股票研究模型</button>
         </form>
-        <a class="btn-secondary" href="/">返回港股回購監察</a>
+        <a class="btn-secondary" href="/">返回港股回购监察</a>
         <script>
           (function () {
             var KEY = "gemcodex_models_url";
@@ -225,7 +225,7 @@ def _render_models_linker_html() -> str:
               ev.preventDefault();
               var val = (input.value || "").trim();
               if (!/^https?:\\/\\//i.test(val)) {
-                alert("請輸入以 https:// 開頭的完整網址");
+                alert("请输入以 https:// 开头的完整网址");
                 return;
               }
               try { localStorage.setItem(KEY, val); } catch (e) {}
@@ -315,7 +315,7 @@ async def private_access_middleware(request: Request, call_next):
             )
             return resp
         return HTMLResponse(
-            content=_render_login_html(safe_next, "密碼不正確，請重新輸入。"),
+            content=_render_login_html(safe_next, "密码不正确，请重新输入。"),
             status_code=401,
             headers={"Cache-Control": "private, no-store"},
         )

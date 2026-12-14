@@ -17,5 +17,5 @@
   <rect x="268" y="164" width="52" height="218" rx="12" fill="url(#gold)"/>
   <path d="M372 152 A92 92 0 0 1 398 286" fill="none" stroke="#FFFFFF" stroke-width="20" stroke-linecap="round"/>
   <polyline points="366,188 372,146 412,162" fill="none" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="256" y="124" text-anchor="middle" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, 'PingFang HK', sans-serif" font-size="44" font-weight="700" letter-spacing="4">港股回購</text>
+  <text x="256" y="124" text-anchor="middle" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="44" font-weight="700" letter-spacing="4">港股回购</text>
 </svg>

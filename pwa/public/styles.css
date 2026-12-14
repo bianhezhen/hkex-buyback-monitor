@@ -82,7 +82,7 @@ html, body {
   padding: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang HK", "Noto Sans TC", sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Noto Sans SC", sans-serif;
   font-size: 15px;
   line-height: 1.45;
   overflow-x: hidden;
@@ -114,6 +114,7 @@ html, body {
 
 .header-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
@@ -141,8 +142,17 @@ html, body {
 
 .header-actions {
   display: flex;
+  flex-grow: 1;
   align-items: center;
+  justify-content: flex-end;
   gap: 6px;
+}
+
+@media (max-width: 500px) {
+  .header-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
 }
 
 .icon-btn {
